@@ -1,5 +1,7 @@
 # SportsRadioApp
 
+See [Windows development on another PC](docs/windows-development.md) for the SyncLink staging checkout, local web setup, Android SDK and test commands.
+
 SportsRadioApp is a software-first audio broadcasting platform. The Windows desktop broadcaster in `desktop/` captures system playback and sends audio through WebRTC to the existing phone listener. Browser hosting and Raspberry Pi appliance support remain available.
 
 ## Windows Desktop Broadcaster
