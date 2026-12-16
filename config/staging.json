@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "backendUrl": "https://synclink-staging-api.invalid",
-  "frontendUrl": "https://synclink-staging-web.invalid",
+  "backendUrl": "https://synclink-staging-api.onrender.com",
+  "frontendUrl": "https://synclink-staging-web.vercel.app",
   "deploymentId": "synclink-hosted-staging"
 }

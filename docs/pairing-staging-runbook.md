@@ -1,6 +1,6 @@
 # Phase 4A–4B isolated staging runbook
 
-Current hosted workflow: [Phase 1–2 hosted preparation](hosted-staging-transition.md). It centralizes public configuration and removes private-CA requirements for hosted builds. Existing local instructions remain an optional fallback; do not use production services to test pairing.
+Use the [Phase D hosted runbook](hosted-staging-phase-3.md#phase-d--december-16-2026) for the assigned infrastructure and deployment gates. The original review and LAN instructions below are historical. Do not use production services to test pairing.
 
 For a no-cloud first physical test, use [Windows LAN-only staging](local-staging-windows.md). Its configured APK and HTTPS website supersede the unconfigured `.invalid` review APK for that test. The cloud instructions below remain an alternative requiring separate approval.
 

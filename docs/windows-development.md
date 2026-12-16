@@ -97,17 +97,13 @@ npm --prefix desktop test
 npm --prefix client test
 npm --prefix client run lint
 npm --prefix client run build
-# In a fresh disposable shell, build against the checked-in placeholders
-$cfg = Get-Content -Raw config/staging.json | ConvertFrom-Json
-$env:VITE_DEPLOYMENT_ENV = 'staging'
-$env:VITE_STAGING_DEPLOYMENT_ID = $cfg.deploymentId
-$env:VITE_BACKEND_URL = $cfg.backendUrl
-$env:VITE_STAGING_FRONTEND_URL = $cfg.frontendUrl
-npm --prefix client run build:staging
+# Check the public origins before building. Stop if the check fails.
+node tools/hosted-staging/manage.cjs check
+if ($LASTEXITCODE -eq 0) { npm --prefix client run build:hosted-staging }
 ```
 
-Backend integration tests need loopback sockets. Close the staging shell
-before normal development. The .invalid origins support offline builds only.
+Backend integration tests need loopback sockets. Hosted builds now target
+real staging origins. Building locally does not publish the artifacts.
 For pairing use [the staging runbook](pairing-staging-runbook.md).
 The dedicated npm --prefix server run start:staging launcher sets
 SPORTSYNC_ENVIRONMENT=staging and skips dotenv. Supply through its environment

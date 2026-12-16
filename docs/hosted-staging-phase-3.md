@@ -1,5 +1,115 @@
 # SyncLink Phase 3: hosted staging deployment preparation
 
+## Phase D — December 16, 2026
+
+This section supersedes the November plan below. Local candidate based on
+`codex/hosted-staging` at `0882c3c`. Neither application has been deployed.
+Keep the temporary health server running until the backend cutover is approved.
+
+### Assigned infrastructure and evidence
+
+| Component | Confirmed staging assignment |
+| --- | --- |
+| Backend | [synclink-staging-api](https://synclink-staging-api.onrender.com/healthz), Render `srv-dchfu98m7kps73avuae0`, Ohio, one 0.5 CPU / 512 MB instance, auto-deploy off |
+| Frontend | `https://synclink-staging-web.vercel.app`, Vercel `prj_xCKZo9moAP1cv7K6uaOolngXzvyA`, standalone, no deployments |
+| Shared identity | `synclink-hosted-staging` in [config/staging.json](../config/staging.json). Reserve this ID for this database. Production uses a different environment and LAN IDs use `local-pairing-<12 hex digits>`. |
+
+The operator verified Node 24.24.0 and a dedicated writable 1 GB EXT4 mount at
+`/var/data`. The file `/var/data/synclink-persistence-test.txt` retained
+`Wed Dec 16 21:27:57 UTC 2026` and SHA-256
+`8a970d0adff021db1531ee7cfba0fa788a05a5a9ab3e8fc7c138e3392bec67cf`
+through original instance `gvvxj`, restart `9slw6` and redeploy `9fzbv`.
+This satisfies the mount acknowledgement for this disk only. Recheck after
+disk changes. Live SQLite persistence remains untested. The temporary
+`/healthz` returned HTTPS 200 during Phase D.
+
+### Review before publication
+
+1. Confirm the staging diff, clean baseline and remote tips. Production Vercel
+   served main `2aa0c6c` and its Ignored Build Step canceled staging `0882c3c`.
+   Recheck the exclusion before pushing. Confirm production Render tracks main,
+   review its Events and Deploys for both `14d9375` and `0882c3c`, and verify
+   neither staging revision ran there. Check the active production SHA, preview
+   rules and external deploy hooks. Stop on any discrepancy or missing evidence.
+2. From the repository root run `node tools/hosted-staging/manage.cjs check`.
+   Stop on failure. Run the [Windows regression checks](windows-development.md)
+   and `./tools/hosted-staging/Build-HostedStaging.ps1` in PowerShell 7.2+.
+   The readiness command validates public configuration only. The hosted
+   Gradle flag rejects CA and endpoint overrides. Never distribute the debug
+   variant. Record the signed staging APK checksum after each rebuild.
+3. Only after review and publication approval, commit and push the reviewed
+   candidate to the staging branch alone. Record its SHA. Recheck the production
+   Vercel cancellation and Render history. Keep staging Git automation off.
+
+### Render cutover after separate deployment approval
+
+Select only the staging service above. Confirm the mounted marker using
+`sha256sum /var/data/synclink-persistence-test.txt`. Inspect the intended DB
+path before launch. Stop if an unexpected database exists. Never copy a
+production database or run a production migration.
+
+In Environment, verify or set the following, saving without deploying.
+
+```text
+NODE_VERSION=24.24.0
+SPORTSYNC_ENVIRONMENT=staging
+SPORTSYNC_DURABLE_STORAGE_ROOT=/var/data
+SPORTSYNC_DB_PATH=/var/data/synclink-staging.sqlite
+SPORTSYNC_BIND_HOST=0.0.0.0
+SPORTSYNC_DEVICE_PAIRING_STORAGE_ACK=true
+SPORTSYNC_DEVICE_PAIRING_ENABLED=false
+```
+
+Set `SPORTSYNC_SESSION_SECRET` privately to 32 independent random bytes
+encoded as exactly 64 lowercase hex characters. Keep the same value across
+restarts. Let Render set PORT. Leave SPORTSYNC_DEPLOYMENT_ID,
+SPORTSYNC_STAGING_FRONTEND_URL and SPORTSYNC_PUBLIC_STAGING_CONFIG unset.
+The hosted launcher reads the repository file before database access.
+
+In Settings, keep repository root blank, branch `codex/hosted-staging`,
+build `npm ci --prefix server`, one instance and Auto-Deploy Off. Record the
+temporary command for rollback. Coordinate the start command change to
+`node server/start-hosted-staging.js` with the health path change from
+`/healthz` to `/api/deployment`. If settings trigger immediate deploys,
+stop and coordinate the cutover before saving. Manually deploy the reviewed
+SHA. Expect brief downtime with a single mounted disk.
+
+Verify HTTPS GET `https://synclink-staging-api.onrender.com/api/deployment`
+returns 200 and exactly `{"environment":"staging","deploymentId":"synclink-hosted-staging"}`
+before any credentials. GET `/api/devices` must return 503
+`PAIRING_NOT_CONFIGURED`. Check exact frontend CORS, rejection of unrelated
+origins and Socket.IO polling upgrade to WSS. On failure stop testing, restore
+the temporary process and health path together if authorized, and preserve
+disk, marker and secret.
+
+### Vercel and acceptance
+
+After frontend approval, target only the new project ID above. Set Vite,
+Node 24.x, root `client`, include files outside root, install `npm ci`,
+build `npm run build:hosted-staging`, output `dist-staging`. Keep the SPA
+rewrite. Import no production variables, domains or secrets. Leave VITE_*
+unset. The build derives all four public values from the same JSON.
+Under Environments > Production > Branch Tracking select only
+`codex/hosted-staging` for this new project. Prevent main or unrelated
+branches from building, including on initial Git connection. If this cannot
+be guaranteed, leave Git disconnected and review a manual deployment of
+the exact candidate separately. Verify the assigned canonical origin on
+the phone with normal tester access. Preview origins fail the identity
+check. Do not disable authentication or distribute bypass credentials.
+
+Confirm a disposable staging account and its data survive both restart
+and redeployment on Render. Verify the SQLite marker, existing session
+and disk sentinel again. Identity alone can be recreated on an empty disk.
+Keep pairing disabled pending separate approval. No TV installation here.
+
+Express uses req.ip with default proxy trust off. The auth and device
+limits may group users behind the same Render peer, causing shared 429s.
+Validate with controlled clients and review the provider ingress path before
+changing attribution. Never trust arbitrary forwarded headers. Active rooms
+are in memory and must be recreated after restarts.
+
+## Historical November preparation
+
 Prepared November 7, 2026. Option A is selected: separate Render backend/disk and Vercel frontend. This is a local preparation record, not a deployment authorization. No remote push, commit, paid provisioning, cloud setting change, application install or legacy-session deletion migration was performed in this pass. No production DB was accessed. No hosted URLs or secrets have been assigned.
 
 ## Git preservation and publication gate
